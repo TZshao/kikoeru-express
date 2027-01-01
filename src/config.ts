@@ -94,6 +94,8 @@ interface Config {
   enableGzip: boolean;
   rewindSeekTime: number;
   forwardSeekTime: number;
+  workCardColumnsTablet: number;
+  workCardColumnsDesktop: number;
   offloadMedia: boolean;
   offloadStreamPath: string;
   offloadDownloadPath: string;
@@ -171,6 +173,8 @@ const defaultConfig: Config = {
   enableGzip: true,
   rewindSeekTime: 5,
   forwardSeekTime: 30,
+  workCardColumnsTablet: 4,
+  workCardColumnsDesktop: 0,
   offloadMedia: false,
   offloadStreamPath: '/media/stream/', // /media/stream/RJ123456/subdirs/track.mp3
   offloadDownloadPath: '/media/download/', // /media/download/RJ123456/subdirs/track.mp3
@@ -249,6 +253,13 @@ export function setNewConfigValue(newConfigValues: Partial<Config>) {
     }) as RootFolder[];
   }
 
+  if ('workCardColumnsTablet' in newConfigValues) {
+    newConfigValues.workCardColumnsTablet = normalizeWorkCardColumns(newConfigValues.workCardColumnsTablet, 4);
+  }
+  if ('workCardColumnsDesktop' in newConfigValues) {
+    newConfigValues.workCardColumnsDesktop = normalizeWorkCardColumns(newConfigValues.workCardColumnsDesktop, 0);
+  }
+
   // Merge config
   Object.assign(config, newConfigValues);
   writeConfig(config);
@@ -257,8 +268,15 @@ export function setNewConfigValue(newConfigValues: Partial<Config>) {
 // 实时处理某些配置参数
 // 有些值需要特殊处理，例如相对路径需要被处理成绝对路径
 // 导出以便单测覆盖各配置解析分支（行为不变）
+function normalizeWorkCardColumns(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isInteger(value)
+    && (value === 0 || (value >= 2 && value <= 8)) ? value : fallback;
+}
+
 export function fixSomeConfigParameter(inputConfig: Config): Config {
   const outputConfig = Object.assign({}, cloneDeep(defaultConfig), cloneDeep(inputConfig));
+  outputConfig.workCardColumnsTablet = normalizeWorkCardColumns(outputConfig.workCardColumnsTablet, 4);
+  outputConfig.workCardColumnsDesktop = normalizeWorkCardColumns(outputConfig.workCardColumnsDesktop, 0);
 
   // 已废弃的配置项：清理旧 config.json 中的残留，避免继续出现在管理后台
   // （清理已从扫描流程中独立出来，改为手动触发）
@@ -349,5 +367,7 @@ export function getSharedConfig() {
   return {
     rewindSeekTime: config.rewindSeekTime,
     forwardSeekTime: config.forwardSeekTime,
+    workCardColumnsTablet: config.workCardColumnsTablet,
+    workCardColumnsDesktop: config.workCardColumnsDesktop,
   };
 }
